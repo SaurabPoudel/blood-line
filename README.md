@@ -1,135 +1,98 @@
-# Turborepo starter
+# Blood Donation Alert System 🩸
 
-This Turborepo starter is maintained by the Turborepo core team.
+Intelligent Blood Donation System with ML-based donor selection to improve notification accuracy and reduce donor fatigue.
 
-## Using this example
+## 🏗 Architecture
 
-Run the following command:
+- **Monorepo**: Turborepo
+- **Backend**: Bun + Node.js + Express + TypeScript
+- **Database**: PostgreSQL with Prisma ORM
+- **ML Service**: Python + FastAPI + scikit-learn
+- **Authentication**: JWT-based via Passport.js
 
-```sh
-npx create-turbo@latest
+## 🚀 Getting Started
+
+### Prerequisites
+
+- [Bun](https://bun.sh/)
+- [Docker](https://www.docker.com/) (for PostgreSQL)
+- [Python 3.9+](https://www.python.org/)
+
+### 1. Database Setup
+
+Spin up the database using Docker Compose:
+
+```bash
+docker-compose up -d
 ```
 
-## What's inside?
+Initialize the database:
 
-This Turborepo includes the following packages/apps:
-
-### Apps and Packages
-
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `eslint-config-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
-
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
-
-### Utilities
-
-This Turborepo has some additional tools already setup for you:
-
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
-
-### Build
-
-To build all apps and packages, run the following command:
-
-```
-cd my-turborepo
-
-# With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended)
-turbo build
-
-# Without [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation), use your package manager
-npx turbo build
-yarn dlx turbo build
-pnpm exec turbo build
+```bash
+cd packages/db
+bun install
+bunx prisma migrate dev
 ```
 
-You can build a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+### 2. Backend API Setup
 
-```
-# With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended)
-turbo build --filter=docs
-
-# Without [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation), use your package manager
-npx turbo build --filter=docs
-yarn exec turbo build --filter=docs
-pnpm exec turbo build --filter=docs
+```bash
+cd apps/api
+bun install
+bun run dev
 ```
 
-### Develop
+### 3. ML Service Setup
 
-To develop all apps and packages, run the following command:
+```bash
+cd ml-service
+uv venv
+source .venv/bin/activate  # On Windows use `.venv\Scripts\activate`
+uv pip install -r requirements.txt
 
-```
-cd my-turborepo
+# Train the initial model
+python model/train.py
 
-# With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended)
-turbo dev
-
-# Without [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation), use your package manager
-npx turbo dev
-yarn exec turbo dev
-pnpm exec turbo dev
-```
-
-You can develop a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
-
-```
-# With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended)
-turbo dev --filter=web
-
-# Without [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation), use your package manager
-npx turbo dev --filter=web
-yarn exec turbo dev --filter=web
-pnpm exec turbo dev --filter=web
+# Run the service
+python main.py
 ```
 
-### Remote Caching
+## 🧠 ML Intelligent Selection Flow
 
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
+When a hospital creates a `BloodRequest`:
 
-Turborepo can use a technique known as [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
+1.  **Filtering**: The system fetches users with the matching blood group, who are eligible (feasible = true) and haven't donated in the last 90 days.
+2.  **Geo-Scoring**: Haversine distance is calculated between the hospital and eligible donors.
+3.  **Feature Extraction**: For each donor within the radius, a feature vector is built:
+    -   `distanceKm`
+    -   `daysSinceLastDonation`
+    -   `acceptanceRate` (totalAccepted / totalReceived)
+    -   `requestHour`
+    -   `requestDayOfWeek`
+4.  **Prediction**: The API calls the ML microservice `/predict` endpoint.
+5.  **Ranking**: The Python microservice (Logistic Regression) returns acceptance probabilities.
+6.  **Notification**: The system sorts donors by descending probability and notifies the **top 20** donors via push notification.
 
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
+## 📄 API Documentation
 
-```
-cd my-turborepo
+### Auth
+- `POST /api/users/register`
+- `POST /api/users/login`
+- `POST /api/hospitals/register`
+- `POST /api/hospitals/login`
 
-# With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended)
-turbo login
+### Operations
+- `POST /api/blood-requests/create` (Hospital Auth)
+- `POST /api/blood-requests/close/:id` (Hospital Auth)
+- `POST /api/responses/accept` (User Auth)
+- `POST /api/responses/reject` (User Auth)
+- `POST /api/users/location` (User Auth)
+- `GET /api/users/me` (User Auth)
 
-# Without [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation), use your package manager
-npx turbo login
-yarn exec turbo login
-pnpm exec turbo login
-```
+## 🛠 Features
 
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
-
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
-
-```
-# With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended)
-turbo link
-
-# Without [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation), use your package manager
-npx turbo link
-yarn exec turbo link
-pnpm exec turbo link
-```
-
-## Useful Links
-
-Learn more about the power of Turborepo:
-
-- [Tasks](https://turborepo.dev/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.dev/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.dev/docs/reference/configuration)
-- [CLI Usage](https://turborepo.dev/docs/reference/command-line-reference)
+- **Strict Type Safety**: TypeScript across the whole monorepo.
+- **Validation**: Request bodies validated using Zod.
+- **Security**: Helmet, CORS, and Rate Limiting implemented.
+- **Transactional Consistency**: Prisma transactions used for response handling.
+- **Intelligent Feedback Loop**: Every user response (accept/reject) is recorded in `DonorHistory` to improve future ML training.

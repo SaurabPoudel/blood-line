@@ -1,0 +1,123 @@
+// Blood Donation Alert System - Prisma Schema
+// Models: User, Hospital, BloodRequest, BloodRequestResponse, DonorHistory
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Enums ───────────────────────────────────────────────────────────────────
+
+enum BloodGroup {
+  A_POS
+  A_NEG
+  B_POS
+  B_NEG
+  AB_POS
+  AB_NEG
+  O_POS
+  O_NEG
+}
+
+enum RequestStatus {
+  OPEN
+  CLOSED
+}
+
+enum ResponseStatus {
+  ACCEPTED
+  REJECTED
+}
+
+// ─── User ────────────────────────────────────────────────────────────────────
+
+model User {
+  id                    String    @id @default(uuid())
+  name                  String
+  email                 String    @unique
+  phone                 String    @unique
+  passwordHash          String
+  bloodGroup            BloodGroup
+  nin                   String    @unique
+  lastDonationDate      DateTime?
+  isFeasibleToGiveBlood Boolean   @default(true)
+  latitude              Float?
+  longitude             Float?
+  pushToken             String?
+  totalRequestsReceived Int       @default(0)
+  totalRequestsAccepted Int       @default(0)
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  responses    BloodRequestResponse[]
+  donorHistory DonorHistory[]
+
+  @@index([bloodGroup, isFeasibleToGiveBlood])
+}
+
+// ─── Hospital ────────────────────────────────────────────────────────────────
+
+model Hospital {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  phone     String
+  passwordHash String
+  latitude  Float?
+  longitude Float?
+  verified  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  requests BloodRequest[]
+}
+
+// ─── BloodRequest ────────────────────────────────────────────────────────────
+
+model BloodRequest {
+  id           String        @id @default(uuid())
+  hospital     Hospital      @relation(fields: [hospitalId], references: [id])
+  hospitalId   String
+  bloodGroup   BloodGroup
+  radiusKm     Float         @default(10.0)
+  status       RequestStatus @default(OPEN)
+  createdAt    DateTime      @default(now())
+
+  responses BloodRequestResponse[]
+
+  @@index([bloodGroup, status])
+}
+
+// ─── BloodRequestResponse ────────────────────────────────────────────────────
+
+model BloodRequestResponse {
+  id              String         @id @default(uuid())
+  bloodRequest    BloodRequest   @relation(fields: [bloodRequestId], references: [id])
+  bloodRequestId  String
+  user            User           @relation(fields: [userId], references: [id])
+  userId          String
+  status          ResponseStatus
+  createdAt       DateTime       @default(now())
+
+  @@unique([bloodRequestId, userId])
+}
+
+// ─── DonorHistory (ML training data) ─────────────────────────────────────────
+
+model DonorHistory {
+  id                   String   @id @default(uuid())
+  user                 User     @relation(fields: [userId], references: [id])
+  userId               String
+  distanceKm           Float
+  daysSinceLastDonation Int
+  requestHour          Int
+  requestDayOfWeek     Int
+  accepted             Boolean
+  createdAt            DateTime @default(now())
+
+  @@index([userId])
+}

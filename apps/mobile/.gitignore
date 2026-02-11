@@ -1,0 +1,9 @@
+.dart_tool/
+.packages
+build/
+/.idea
+.vscode
+ios/Pods/
+android/.gradle/
+android/app/*.keystore
+pubspec.lock

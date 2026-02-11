@@ -20,5 +20,10 @@
   "workspaces": [
     "apps/*",
     "packages/*"
-  ]
+  ],
+  "dependencies": {
+    "@types/node": "^25.2.1",
+    "dotenv": "^17.2.4",
+    "prisma": "^7.3.0"
+  }
 }
